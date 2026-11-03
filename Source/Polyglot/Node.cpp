@@ -99,7 +99,7 @@ namespace Polyglot
               using T = std::decay_t<decltype(arg)>;
               if constexpr (std::is_same_v<T, std::nullptr_t>)
                   return nullptr;
-              else if constexpr (std::is_same_v<T, bool> || std::is_same_v<T, double> || std::is_same_v<T, std::string>)
+              else if constexpr (std::is_same_v<T, bool> || std::is_same_v<T, int> || std::is_same_v<T, float> || std::is_same_v<T, double> || std::is_same_v<T, std::string>)
                   return arg;
               else if constexpr (std::is_same_v<T, std::map<std::string, Node>>)
               {
@@ -202,11 +202,13 @@ TEST_CASE("Node Map Access", "[Node]")
 TEST_CASE("Node to nlohmann::json", "[Node]")
 {
     Node x;
-    x["key"] = 42.0;
+    x["key"]    = 42.0;
+    x["intVal"] = 64;
 
     nlohmann::json j = x.toJson();
     REQUIRE(j.is_object());
     REQUIRE(j["key"] == 42.0);
+    REQUIRE(j["intVal"] == 64);
 }
 
 TEST_CASE("Node from nlohmann::json", "[Node]")
