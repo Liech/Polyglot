@@ -13,7 +13,7 @@ namespace Polyglot
 {
     namespace Lua
     {
-        class __declspec(dllexport) LuaEngine : public Polyglot::Engine
+        class LuaEngine : public Polyglot::Engine
         {
           public:
             LuaEngine();

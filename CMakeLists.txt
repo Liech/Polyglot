@@ -72,7 +72,8 @@ endif()
 
 add_library(PolyglotDependencies INTERFACE)
 
-add_library(Polyglot SHARED ${ALL_FILES})
+add_library(Polyglot STATIC ${ALL_FILES})
+add_library(Polyglot::Polyglot ALIAS Polyglot)
 
 set_property(TARGET Polyglot PROPERTY CXX_STANDARD 23)
 set_property(TARGET Polyglot PROPERTY MSVC_DEBUG_INFORMATION_FORMAT Embedded)
@@ -81,18 +82,18 @@ target_link_libraries(PolyglotDependencies INTERFACE
     nlohmann_json::nlohmann_json
 )
 target_include_directories(PolyglotDependencies INTERFACE 
-    "${CMAKE_CURRENT_SOURCE_DIR}/Source"
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/Source>
 )
 if(POLYGLOT_ENABLE_LUA)
     target_link_libraries(PolyglotDependencies INTERFACE ${LUA_LIBRARIES})
-    target_include_directories(PolyglotDependencies INTERFACE ${LUA_INCLUDE_DIR})
+    target_include_directories(PolyglotDependencies INTERFACE $<BUILD_INTERFACE:${LUA_INCLUDE_DIR}>)
 endif()
 if(POLYGLOT_ENABLE_PYTHON)
     target_link_libraries(PolyglotDependencies INTERFACE
         Python3::Python
         pybind11::module
     )
-    target_include_directories(PolyglotDependencies INTERFACE ${Python3_INCLUDE_DIRS})
+    target_include_directories(PolyglotDependencies INTERFACE $<BUILD_INTERFACE:${Python3_INCLUDE_DIRS}>)
 endif()
 
 target_link_libraries(Polyglot PRIVATE PolyglotDependencies)
@@ -101,9 +102,6 @@ target_include_directories(Polyglot PUBLIC
     $<INSTALL_INTERFACE:include>
 )
 
-set_target_properties(Polyglot PROPERTIES 
-    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/$<CONFIG>"
-)
 target_compile_definitions(Polyglot PRIVATE
     $<$<CONFIG:Debug>:DEBUG>
 )
@@ -117,9 +115,6 @@ if(BUILD_TESTS)
 
     target_link_libraries(PolyglotTest PRIVATE PolyglotDependencies Catch2::Catch2WithMain)
 
-    set_target_properties(PolyglotTest PROPERTIES 
-        RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/Test/$<CONFIG>"
-    )
     target_compile_definitions(PolyglotTest PRIVATE
         $<$<CONFIG:Debug>:DEBUG>
     )
@@ -182,7 +177,7 @@ endif()
 # Install & Export
 ############################################################################
 
-install(TARGETS Polyglot EXPORT PolyglotTargets
+install(TARGETS Polyglot PolyglotDependencies EXPORT PolyglotTargets
     LIBRARY DESTINATION lib
     ARCHIVE DESTINATION lib
     RUNTIME DESTINATION bin

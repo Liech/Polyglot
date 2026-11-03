@@ -10,7 +10,7 @@ namespace Polyglot
 
     namespace Lua
     {
-        class __declspec(dllexport) Conversion
+        class Conversion
         {
           public:
             Conversion(lua_State*);
@@ -22,7 +22,7 @@ namespace Polyglot
           private:
             void dumpstack(lua_State* L);
 
-            lua_State*          _state;
+            lua_State* _state;
         };
     }
 }

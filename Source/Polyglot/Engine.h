@@ -5,7 +5,7 @@
 
 namespace Polyglot
 {
-    class __declspec(dllexport) Engine
+    class Engine
     {
       public:
         virtual ~Engine();
