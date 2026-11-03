@@ -4,8 +4,50 @@
 #include <atomic>
 #include <pybind11/embed.h>
 
+#if defined(_WIN32)
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#elif defined(__APPLE__)
+#include <mach-o/dyld.h>
+#else
+#include <unistd.h>
+#endif
+
 namespace Polyglot::Python
 {
+    static std::filesystem::path getExecutableDirectory()
+    {
+#if defined(_WIN32)
+        wchar_t buffer[MAX_PATH];
+        DWORD   len = GetModuleFileNameW(NULL, buffer, MAX_PATH);
+        if (len > 0)
+        {
+            return std::filesystem::path(buffer).parent_path();
+        }
+#elif defined(__APPLE__)
+        char     buffer[1024];
+        uint32_t size = sizeof(buffer);
+        if (_NSGetExecutablePath(buffer, &size) == 0)
+        {
+            return std::filesystem::canonical(buffer).parent_path();
+        }
+#else
+        char    buffer[1024];
+        ssize_t len = readlink("/proc/self/exe", buffer, sizeof(buffer) - 1);
+        if (len != -1)
+        {
+            buffer[len] = '\0';
+            return std::filesystem::path(buffer).parent_path();
+        }
+#endif
+        return std::filesystem::current_path();
+    }
+
     class PythonEngine::pimpl
     {
       public:
@@ -17,8 +59,7 @@ namespace Polyglot::Python
             std::call_once(init_flag,
                            []()
                            {
-                               std::filesystem::path exe_path   = std::filesystem::current_path();
-                               std::filesystem::path python_dir = exe_path / "python";
+                               std::filesystem::path python_dir = getExecutableDirectory() / "python";
 
 #ifdef _WIN32
                                static std::wstring python_home = python_dir.wstring();
@@ -28,6 +69,7 @@ namespace Polyglot::Python
                                Py_SetPythonHome(python_home.c_str());
 #endif
 
+                               Py_IgnoreEnvironmentFlag = 1;
                                static pybind11::scoped_interpreter guard{};
                            });
         }
@@ -73,8 +115,7 @@ namespace Polyglot::Python
 
     bool PythonEngine::addExtension(const std::string& extensionName)
     {
-        std::filesystem::path exe_path   = std::filesystem::current_path();
-        std::filesystem::path python_exe = exe_path / "python" / "python.exe";
+        std::filesystem::path python_exe = getExecutableDirectory() / "python" / "python.exe";
         std::string           command    = "\"" + python_exe.string() + "\" -m pip install " + extensionName;
         int                   result     = std::system(command.c_str());
         return result == 0;
