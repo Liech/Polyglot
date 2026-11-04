@@ -1,5 +1,6 @@
 #include "Conversion.h"
 
+#include "LuaBuffer.h"
 #include "Polyglot/Node.h"
 #include <lua.hpp>
 
@@ -8,6 +9,7 @@ namespace Polyglot::Lua
     Conversion::Conversion(lua_State* state)
     {
         _state = state;
+        LuaBuffer::registerMetatable(_state);
     }
 
     Node Conversion::toNode()
@@ -45,7 +47,7 @@ namespace Polyglot::Lua
             {
                 lua_State* L = _state;
                 lua_pushvalue(L, -1);
-                int r = luaL_ref(L, LUA_REGISTRYINDEX);
+                int  r   = luaL_ref(L, LUA_REGISTRYINDEX);
                 auto ref = std::shared_ptr<int>(new int(r),
                                                 [L](int* ptr)
                                                 {
@@ -63,6 +65,15 @@ namespace Polyglot::Lua
                       lua_pop(L, 1);
                       return result;
                   });
+            }
+
+            case LUA_TUSERDATA:
+            {
+                if (LuaBuffer::isBuffer(_state, -1))
+                {
+                    return Node(LuaBuffer::getBuffer(_state, -1));
+                }
+                throw std::runtime_error("Unknown Lua userdata type");
             }
 
             default:
@@ -92,6 +103,10 @@ namespace Polyglot::Lua
               else if constexpr (std::is_same_v<T, std::string>)
               {
                   lua_pushstring(_state, arg.c_str());
+              }
+              else if constexpr (std::is_same_v<T, std::vector<uint8_t>>)
+              {
+                  LuaBuffer::pushBuffer(_state, arg);
               }
               else if constexpr (std::is_same_v<T, std::map<std::string, Node>>)
               {
@@ -228,7 +243,7 @@ struct LuaStateGuard
 
 TEST_CASE("Conversion: Lua -> Node -> Lua", "[Conversion]")
 {
-    LuaStateGuard                guard;
+    LuaStateGuard             guard;
     Polyglot::Lua::Conversion conv(guard.L);
 
     lua_pushnumber(guard.L, 42.5);
@@ -246,7 +261,7 @@ TEST_CASE("Conversion: Lua -> Node -> Lua", "[Conversion]")
 
 TEST_CASE("Conversion: Table (Map) Lua -> Node", "[Conversion]")
 {
-    LuaStateGuard                guard;
+    LuaStateGuard             guard;
     Polyglot::Lua::Conversion conv(guard.L);
 
     lua_newtable(guard.L);
@@ -261,7 +276,7 @@ TEST_CASE("Conversion: Table (Map) Lua -> Node", "[Conversion]")
 
 TEST_CASE("Conversion: Node -> Lua Table", "[Conversion]")
 {
-    LuaStateGuard                guard;
+    LuaStateGuard             guard;
     Polyglot::Lua::Conversion conv(guard.L);
 
     Node n;
@@ -284,7 +299,7 @@ TEST_CASE("Conversion: Node -> Lua Table", "[Conversion]")
 
 TEST_CASE("Conversion: Lua Callback -> Node Call", "[Conversion]")
 {
-    LuaStateGuard                guard;
+    LuaStateGuard             guard;
     Polyglot::Lua::Conversion conv(guard.L);
 
     luaL_dostring(guard.L, "my_func = function(x) return x * 2 end");
@@ -294,6 +309,30 @@ TEST_CASE("Conversion: Lua Callback -> Node Call", "[Conversion]")
 
     Node result = n(21.0);
     REQUIRE(std::get<double>(result.value) == 42.0);
+}
+
+TEST_CASE("Conversion: Lua Buffer -> Node -> Lua Buffer", "[Conversion]")
+{
+    LuaStateGuard             guard;
+    Polyglot::Lua::Conversion conv(guard.L);
+
+    luaL_dostring(guard.L, "buf = Buffer(3)\nbuf[1] = 42\nbuf[2] = 43\nbuf[3] = 44\n");
+    lua_getglobal(guard.L, "buf");
+
+    Node n = conv.toNode();
+    REQUIRE(n.isBinary());
+    REQUIRE(n.asBinary().size() == 3);
+    REQUIRE(n.asBinary()[0] == 42);
+    REQUIRE(n.asBinary()[1] == 43);
+    REQUIRE(n.asBinary()[2] == 44);
+
+    conv.toTable(n);
+    REQUIRE(Polyglot::Lua::LuaBuffer::isBuffer(guard.L, -1));
+    const auto& res = Polyglot::Lua::LuaBuffer::getBuffer(guard.L, -1);
+    REQUIRE(res.size() == 3);
+    REQUIRE(res[0] == 42);
+    REQUIRE(res[1] == 43);
+    REQUIRE(res[2] == 44);
 }
 
 #endif

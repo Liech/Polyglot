@@ -211,4 +211,45 @@ TEST_CASE("PythonEngine: Dynamic Pip Installation", "[PythonEngine][Pip]")
     REQUIRE_NOTHROW(engine.executeString("import urlman;"));
 }
 
+TEST_CASE("PythonEngine: Binary Buffer roundtrip", "[PythonEngine][Buffer]")
+{
+    Polyglot::Python::PythonEngine engine;
+
+    engine.executeString("raw_bytes = b'\\x01\\x02\\x03\\x04'\n"
+                         "raw_ba = bytearray([10, 20, 30])\n");
+
+    Node nodeBytes = engine.getVar("raw_bytes");
+    REQUIRE(nodeBytes.isBinary());
+    auto const& dataBytes = nodeBytes.asBinary();
+    REQUIRE(dataBytes.size() == 4);
+    REQUIRE(dataBytes[0] == 1);
+    REQUIRE(dataBytes[3] == 4);
+
+    Node nodeBa = engine.getVar("raw_ba");
+    REQUIRE(nodeBa.isBinary());
+    auto const& dataBa = nodeBa.asBinary();
+    REQUIRE(dataBa.size() == 3);
+    REQUIRE(dataBa[0] == 10);
+    REQUIRE(dataBa[2] == 30);
+
+    std::vector<uint8_t> cppBuffer = { 100, 200 };
+    engine.setVar("cppBuffer", Node(cppBuffer));
+    engine.executeString("is_ba = isinstance(cppBuffer, bytearray)\n"
+                         "cppBuffer.append(250)\n"
+                         "ba_len = len(cppBuffer)\n");
+
+    Node isBa       = engine.getVar("is_ba");
+    Node baLen      = engine.getVar("ba_len");
+    Node updatedBuf = engine.getVar("cppBuffer");
+
+    REQUIRE(static_cast<bool>(isBa) == true);
+    REQUIRE(static_cast<int>(baLen) == 3);
+    REQUIRE(updatedBuf.isBinary());
+    auto const& updatedData = updatedBuf.asBinary();
+    REQUIRE(updatedData.size() == 3);
+    REQUIRE(updatedData[0] == 100);
+    REQUIRE(updatedData[1] == 200);
+    REQUIRE(updatedData[2] == 250);
+}
+
 #endif

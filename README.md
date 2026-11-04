@@ -55,7 +55,7 @@ And here one that calls lua from c++
     engine.executeString("my_func = function(x) return x * 2 end");
     auto fun = engine.getVar("my_func");
     Node result = fun(21.0);
-    double result = res;
+    double numberResult = result;
 ```
 
 You also can leverage full nested json like structures.
@@ -71,6 +71,32 @@ You also can leverage full nested json like structures.
     engine.executeString("sum = myTable.a + myTable.b");
     Node sum = engine.getVar("sum");
     double result = sum;
+```
+
+# Binary Data and Buffers
+
+Node supports raw binary buffers (`std::vector<uint8_t>`) with bidirectional access.
+
+In Lua, a global `Buffer(size)` function is always available. It supports length querying with `#` and 1-based index access:
+
+```cpp
+    Polyglot::Lua::LuaEngine engine;
+    engine.executeString("buf = Buffer(4)\n"
+                         "buf[1] = 10\n"
+                         "buf[2] = 20\n");
+    Node node = engine.getVar("buf");
+    std::vector<uint8_t> data = node;
+```
+
+In Python, buffers map to mutable `bytearray` objects and accept `bytes`, `bytearray`, and NumPy buffers:
+
+```cpp
+    Polyglot::Python::PythonEngine engine;
+    std::vector<uint8_t> bytes = {1, 2, 3};
+    engine.setVar("myBuf", Node(bytes));
+    engine.executeString("myBuf.append(4)");
+    Node result = engine.getVar("myBuf");
+    std::vector<uint8_t> updated = result;
 ```
 
 # Language Extensions

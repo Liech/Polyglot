@@ -34,6 +34,8 @@ set(Lua_Files
     "Source/Polyglot/Lua/LuaEngine.cpp"
     "Source/Polyglot/Lua/Conversion.h"
     "Source/Polyglot/Lua/Conversion.cpp"
+    "Source/Polyglot/Lua/LuaBuffer.h"
+    "Source/Polyglot/Lua/LuaBuffer.cpp"
 )
 source_group("Lua" FILES ${Lua_Files})
 

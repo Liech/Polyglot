@@ -24,6 +24,29 @@ namespace Polyglot::Python
         if (pybind11::isinstance<pybind11::str>(input))
             return input.cast<std::string>();
 
+        if (pybind11::isinstance<pybind11::bytes>(input))
+        {
+            std::string s = input.cast<std::string>();
+            return Node(std::vector<uint8_t>(s.begin(), s.end()));
+        }
+
+        if (pybind11::isinstance<pybind11::bytearray>(input))
+        {
+            pybind11::bytearray ba   = input.cast<pybind11::bytearray>();
+            const char*         data = PyByteArray_AS_STRING(ba.ptr());
+            size_t              size = static_cast<size_t>(PyByteArray_GET_SIZE(ba.ptr()));
+            return Node(std::vector<uint8_t>(reinterpret_cast<const uint8_t*>(data), reinterpret_cast<const uint8_t*>(data) + size));
+        }
+
+        if (pybind11::isinstance<pybind11::buffer>(input))
+        {
+            pybind11::buffer      buf        = input.cast<pybind11::buffer>();
+            pybind11::buffer_info info       = buf.request();
+            const uint8_t*        ptr        = static_cast<const uint8_t*>(info.ptr);
+            size_t                totalBytes = static_cast<size_t>(info.size * info.itemsize);
+            return Node(std::vector<uint8_t>(ptr, ptr + totalBytes));
+        }
+
         if (input.is_none())
             return Node();
 
@@ -79,6 +102,10 @@ namespace Polyglot::Python
                   return pybind11::cast(arg);
               else if constexpr (std::is_same_v<T, std::string>)
                   return pybind11::cast(arg);
+              else if constexpr (std::is_same_v<T, std::vector<uint8_t>>)
+              {
+                  return pybind11::bytearray(reinterpret_cast<const char*>(arg.data()), arg.size());
+              }
               else if constexpr (std::is_same_v<T, std::nullptr_t>)
                   return pybind11::none();
               else if constexpr (std::is_same_v<T, std::map<std::string, Node>>)

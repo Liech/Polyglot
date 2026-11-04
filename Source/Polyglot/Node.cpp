@@ -32,6 +32,10 @@ namespace Polyglot
       : value(std::string(s))
     {
     }
+    Node::Node(const std::vector<uint8_t>& bytes)
+      : value(bytes)
+    {
+    }
     Node::Node(std::function<Node(const Node&)> cb)
       : value(cb)
     {
@@ -53,6 +57,11 @@ namespace Polyglot
             value = j.get<double>();
         else if (j.is_string())
             value = j.get<std::string>();
+        else if (j.is_binary())
+        {
+            auto const& bin = j.get_binary();
+            value           = std::vector<uint8_t>(bin.begin(), bin.end());
+        }
         else if (j.is_object())
         {
             std::map<std::string, Node> m;
@@ -101,6 +110,13 @@ namespace Polyglot
                   return nullptr;
               else if constexpr (std::is_same_v<T, bool> || std::is_same_v<T, int> || std::is_same_v<T, float> || std::is_same_v<T, double> || std::is_same_v<T, std::string>)
                   return arg;
+              else if constexpr (std::is_same_v<T, std::vector<uint8_t>>)
+              {
+                  nlohmann::json j;
+                  j["type"] = "Buffer";
+                  j["size"] = arg.size();
+                  return j;
+              }
               else if constexpr (std::is_same_v<T, std::map<std::string, Node>>)
               {
                   nlohmann::json j;
@@ -164,9 +180,35 @@ namespace Polyglot
         throw std::runtime_error("Invalid Type");
     }
 
+    Node::operator std::vector<uint8_t>() const
+    {
+        if (auto val = std::get_if<std::vector<uint8_t>>(&value))
+            return *val;
+        throw std::runtime_error("Node does not contain binary data");
+    }
+
     Node::operator nlohmann::json() const
     {
         return this->toJson();
+    }
+
+    bool Node::isBinary() const
+    {
+        return std::holds_alternative<std::vector<uint8_t>>(value);
+    }
+
+    const std::vector<uint8_t>& Node::asBinary() const
+    {
+        if (auto val = std::get_if<std::vector<uint8_t>>(&value))
+            return *val;
+        throw std::runtime_error("Node does not contain binary data");
+    }
+
+    std::vector<uint8_t>& Node::asBinary()
+    {
+        if (auto val = std::get_if<std::vector<uint8_t>>(&value))
+            return *val;
+        throw std::runtime_error("Node does not contain binary data");
     }
 }
 
@@ -253,5 +295,19 @@ TEST_CASE("Node implicit conversion", "[Node]")
     Node        n_str = "Hallo";
     std::string s     = n_str;
     REQUIRE(s == "Hallo");
+}
+
+TEST_CASE("Node Binary Buffer", "[Node]")
+{
+    std::vector<uint8_t> data = { 0x01, 0x02, 0x03, 0x04 };
+    Node                 node(data);
+
+    REQUIRE(node.isBinary() == true);
+    REQUIRE(node.asBinary().size() == 4);
+    REQUIRE(node.asBinary()[0] == 0x01);
+    REQUIRE(node.asBinary()[3] == 0x04);
+
+    std::vector<uint8_t> extracted = node;
+    REQUIRE(extracted == data);
 }
 #endif

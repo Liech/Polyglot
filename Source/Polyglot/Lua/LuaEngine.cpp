@@ -10,6 +10,7 @@
 #include "Polyglot/Node.h"
 
 #include "Conversion.h"
+#include "LuaBuffer.h"
 
 namespace Polyglot
 {
@@ -29,6 +30,7 @@ namespace Polyglot
         {
             state = luaL_newstate();
             luaL_openlibs(state);
+            LuaBuffer::registerMetatable(state);
 
             std::filesystem::path exePath    = std::filesystem::current_path();
             std::filesystem::path modulesDir = exePath / "lua" / "modules";
@@ -341,6 +343,34 @@ TEST_CASE("LuaEngine: AddExtension Interface", "[LuaEngine][Extension]")
 {
     Polyglot::Lua::LuaEngine engine;
     REQUIRE_NOTHROW(engine.addExtension("dummy_extension_probe"));
+}
+
+TEST_CASE("LuaEngine: Buffer global and manipulation", "[LuaEngine][Buffer]")
+{
+    Polyglot::Lua::LuaEngine engine;
+    engine.executeString("myBuf = Buffer(4)\n"
+                         "myBuf[1] = 11\n"
+                         "myBuf[2] = 22\n"
+                         "myBuf[3] = 33\n"
+                         "myBuf[4] = 44\n");
+
+    Node bufNode = engine.getVar("myBuf");
+    REQUIRE(bufNode.isBinary());
+    auto const& data = bufNode.asBinary();
+    REQUIRE(data.size() == 4);
+    REQUIRE(data[0] == 11);
+    REQUIRE(data[1] == 22);
+    REQUIRE(data[2] == 33);
+    REQUIRE(data[3] == 44);
+
+    std::vector<uint8_t> newVec = { 9, 8, 7 };
+    engine.setVar("injectedBuf", Node(newVec));
+    engine.executeString("injectedSize = #injectedBuf\n"
+                         "firstVal = injectedBuf[1]\n");
+    Node injectedSize = engine.getVar("injectedSize");
+    Node firstVal     = engine.getVar("firstVal");
+    REQUIRE(static_cast<double>(injectedSize) == 3.0);
+    REQUIRE(static_cast<double>(firstVal) == 9.0);
 }
 
 #endif

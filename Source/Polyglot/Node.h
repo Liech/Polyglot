@@ -13,7 +13,7 @@ namespace Polyglot
     class Node
     {
       public:
-        std::variant<std::nullptr_t, bool, int, double, float, std::string, std::map<std::string, Node>, std::vector<Node>, std::function<Node(const Node&)>> value;
+        std::variant<std::nullptr_t, bool, int, double, float, std::string, std::vector<uint8_t>, std::map<std::string, Node>, std::vector<Node>, std::function<Node(const Node&)>> value;
 
         Node();
         Node(bool b);
@@ -22,6 +22,7 @@ namespace Polyglot
         Node(int d);
         Node(const std::string& s);
         Node(const char* s);
+        Node(const std::vector<uint8_t>& bytes);
         Node(std::function<Node(const Node&)> cb);
         Node(const std::map<std::string, Node>& obj);
         Node(const std::vector<Node>& arr);
@@ -33,7 +34,12 @@ namespace Polyglot
         operator float() const;
         operator int() const;
         operator std::string() const;
+        operator std::vector<uint8_t>() const;
         operator nlohmann::json() const;
+
+        bool                        isBinary() const;
+        const std::vector<uint8_t>& asBinary() const;
+        std::vector<uint8_t>&       asBinary();
 
         Node           operator()(const Node& arg);
         Node&          operator[](const std::string& key);
