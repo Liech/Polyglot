@@ -20,6 +20,18 @@ namespace Polyglot
       : value(d)
     {
     }
+    Node::Node(unsigned int d)
+      : value(static_cast<int>(d))
+    {
+    }
+    Node::Node(int64_t d)
+      : value(static_cast<int>(d))
+    {
+    }
+    Node::Node(uint64_t d)
+      : value(static_cast<int>(d))
+    {
+    }
     Node::Node(float d)
       : value(d)
     {
@@ -47,6 +59,16 @@ namespace Polyglot
     Node::Node(const std::vector<Node>& arr)
       : value(arr)
     {
+    }
+
+    Node::Node(std::initializer_list<std::pair<std::string, Node>> init)
+    {
+        std::map<std::string, Node> m;
+        for (const auto& item : init)
+        {
+            m[item.first] = item.second;
+        }
+        value = m;
     }
 
     Node::Node(const nlohmann::json& j)
@@ -122,6 +144,12 @@ namespace Polyglot
                   nlohmann::json j;
                   for (auto const& [k, v] : arg)
                       j[k] = v.toJson();
+                  return j;
+              }
+              else if constexpr (std::is_same_v<T, std::function<Node(const Node&)>>)
+              {
+                  nlohmann::json j;
+                  j["type"] = "Function";
                   return j;
               }
               else if constexpr (std::is_same_v<T, std::vector<Node>>)
@@ -309,5 +337,33 @@ TEST_CASE("Node Binary Buffer", "[Node]")
 
     std::vector<uint8_t> extracted = node;
     REQUIRE(extracted == data);
+}
+
+TEST_CASE("Node Initializer Lists", "[Node]")
+{
+    Node obj = {
+        {    "type", "ClearProject" },
+        { "version",              1 }
+    };
+    REQUIRE(std::holds_alternative<std::map<std::string, Node>>(obj.value));
+    REQUIRE(static_cast<std::string>(obj["type"]) == "ClearProject");
+    REQUIRE(static_cast<int>(obj["version"]) == 1);
+}
+
+TEST_CASE("Node Binary and Function toJson to string", "[Node]")
+{
+    std::vector<uint8_t> binaryData = { 0xDE, 0xAD, 0xBE, 0xEF };
+    Node                 binaryNode(binaryData);
+
+    nlohmann::json binaryJson = binaryNode.toJson();
+    std::string    binaryDump = binaryJson.dump();
+    REQUIRE_FALSE(binaryDump.empty());
+
+    std::function<Node(const Node&)> callback = [](const Node& input) -> Node { return input; };
+    Node                             functionNode(callback);
+
+    nlohmann::json functionJson = functionNode.toJson();
+    std::string    functionDump = functionJson.dump();
+    REQUIRE_FALSE(functionDump.empty());
 }
 #endif

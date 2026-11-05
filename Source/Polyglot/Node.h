@@ -1,10 +1,13 @@
 #pragma once
 
+#include <cstdint>
 #include <functional>
+#include <initializer_list>
 #include <iostream>
 #include <map>
 #include <nlohmann/json.hpp>
 #include <string>
+#include <utility>
 #include <variant>
 #include <vector>
 
@@ -20,12 +23,16 @@ namespace Polyglot
         Node(double d);
         Node(float d);
         Node(int d);
+        Node(unsigned int d);
+        Node(int64_t d);
+        Node(uint64_t d);
         Node(const std::string& s);
         Node(const char* s);
         Node(const std::vector<uint8_t>& bytes);
         Node(std::function<Node(const Node&)> cb);
         Node(const std::map<std::string, Node>& obj);
         Node(const std::vector<Node>& arr);
+        Node(std::initializer_list<std::pair<std::string, Node>> init);
         Node(const nlohmann::json& j);
         virtual ~Node();
 
