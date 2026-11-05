@@ -16,9 +16,8 @@ namespace Polyglot
     class Node
     {
       public:
-        std::variant<std::nullptr_t, bool, int, double, float, std::string, std::vector<uint8_t>, std::map<std::string, Node>, std::vector<Node>, std::function<Node(const Node&)>> value;
-
         Node();
+        Node(std::nullptr_t);
         Node(bool b);
         Node(double d);
         Node(float d);
@@ -44,13 +43,37 @@ namespace Polyglot
         operator std::vector<uint8_t>() const;
         operator nlohmann::json() const;
 
-        bool                        isBinary() const;
-        const std::vector<uint8_t>& asBinary() const;
-        std::vector<uint8_t>&       asBinary();
+        bool isNull() const;
+        bool isBool() const;
+        bool isInt() const;
+        bool isDouble() const;
+        bool isFloat() const;
+        bool isString() const;
+        bool isBinary() const;
+        bool isMap() const;
+        bool isArray() const;
+        bool isFunction() const;
+
+        bool                                    asBool() const;
+        int                                     asInt() const;
+        double                                  asDouble() const;
+        float                                   asFloat() const;
+        const std::string&                      asString() const;
+        std::string&                            asString();
+        const std::vector<uint8_t>&             asBinary() const;
+        std::vector<uint8_t>&                   asBinary();
+        const std::map<std::string, Node>&      asMap() const;
+        std::map<std::string, Node>&            asMap();
+        const std::vector<Node>&                asArray() const;
+        std::vector<Node>&                      asArray();
+        const std::function<Node(const Node&)>& asFunction() const;
+        std::function<Node(const Node&)>&       asFunction();
 
         Node           operator()(const Node& arg);
         Node&          operator[](const std::string& key);
         nlohmann::json toJson() const;
+
+        std::variant<std::nullptr_t, bool, int, double, float, std::string, std::vector<uint8_t>, std::map<std::string, Node>, std::vector<Node>, std::function<Node(const Node&)>> value;
 
       private:
         double as_double() const;

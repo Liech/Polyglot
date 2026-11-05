@@ -6,6 +6,12 @@ namespace Polyglot
       : value(nullptr)
     {
     }
+
+    Node::Node(std::nullptr_t)
+      : value(nullptr)
+    {
+    }
+
     Node::~Node() {}
 
     Node::Node(bool b)
@@ -41,7 +47,7 @@ namespace Polyglot
     {
     }
     Node::Node(const char* s)
-      : value(std::string(s))
+      : value(s ? std::string(s) : std::string())
     {
     }
     Node::Node(const std::vector<uint8_t>& bytes)
@@ -111,13 +117,13 @@ namespace Polyglot
 
     Node& Node::operator[](const std::string& key)
     {
-        if (std::holds_alternative<std::nullptr_t>(value))
+        if (isNull())
         {
             value = std::map<std::string, Node>{};
         }
-        if (auto map_ptr = std::get_if<std::map<std::string, Node>>(&value))
+        if (isMap())
         {
-            return (*map_ptr)[key];
+            return asMap()[key];
         }
         throw std::runtime_error("Node is not object/map");
     }
@@ -141,7 +147,7 @@ namespace Polyglot
               }
               else if constexpr (std::is_same_v<T, std::map<std::string, Node>>)
               {
-                  nlohmann::json j;
+                  nlohmann::json j = nlohmann::json::object();
                   for (auto const& [k, v] : arg)
                       j[k] = v.toJson();
                   return j;
@@ -220,9 +226,96 @@ namespace Polyglot
         return this->toJson();
     }
 
+    bool Node::isNull() const
+    {
+        return std::holds_alternative<std::nullptr_t>(value);
+    }
+
+    bool Node::isBool() const
+    {
+        return std::holds_alternative<bool>(value);
+    }
+
+    bool Node::isInt() const
+    {
+        return std::holds_alternative<int>(value);
+    }
+
+    bool Node::isDouble() const
+    {
+        return std::holds_alternative<double>(value);
+    }
+
+    bool Node::isFloat() const
+    {
+        return std::holds_alternative<float>(value);
+    }
+
+    bool Node::isString() const
+    {
+        return std::holds_alternative<std::string>(value);
+    }
+
     bool Node::isBinary() const
     {
         return std::holds_alternative<std::vector<uint8_t>>(value);
+    }
+
+    bool Node::isMap() const
+    {
+        return std::holds_alternative<std::map<std::string, Node>>(value);
+    }
+
+    bool Node::isArray() const
+    {
+        return std::holds_alternative<std::vector<Node>>(value);
+    }
+
+    bool Node::isFunction() const
+    {
+        return std::holds_alternative<std::function<Node(const Node&)>>(value);
+    }
+
+    bool Node::asBool() const
+    {
+        if (auto val = std::get_if<bool>(&value))
+            return *val;
+        throw std::runtime_error("Node does not contain bool");
+    }
+
+    int Node::asInt() const
+    {
+        if (auto val = std::get_if<int>(&value))
+            return *val;
+        throw std::runtime_error("Node does not contain int");
+    }
+
+    double Node::asDouble() const
+    {
+        if (auto val = std::get_if<double>(&value))
+            return *val;
+        throw std::runtime_error("Node does not contain double");
+    }
+
+    float Node::asFloat() const
+    {
+        if (auto val = std::get_if<float>(&value))
+            return *val;
+        throw std::runtime_error("Node does not contain float");
+    }
+
+    const std::string& Node::asString() const
+    {
+        if (auto val = std::get_if<std::string>(&value))
+            return *val;
+        throw std::runtime_error("Node does not contain string");
+    }
+
+    std::string& Node::asString()
+    {
+        if (auto val = std::get_if<std::string>(&value))
+            return *val;
+        throw std::runtime_error("Node does not contain string");
     }
 
     const std::vector<uint8_t>& Node::asBinary() const
@@ -237,6 +330,48 @@ namespace Polyglot
         if (auto val = std::get_if<std::vector<uint8_t>>(&value))
             return *val;
         throw std::runtime_error("Node does not contain binary data");
+    }
+
+    const std::map<std::string, Node>& Node::asMap() const
+    {
+        if (auto val = std::get_if<std::map<std::string, Node>>(&value))
+            return *val;
+        throw std::runtime_error("Node does not contain map");
+    }
+
+    std::map<std::string, Node>& Node::asMap()
+    {
+        if (auto val = std::get_if<std::map<std::string, Node>>(&value))
+            return *val;
+        throw std::runtime_error("Node does not contain map");
+    }
+
+    const std::vector<Node>& Node::asArray() const
+    {
+        if (auto val = std::get_if<std::vector<Node>>(&value))
+            return *val;
+        throw std::runtime_error("Node does not contain array");
+    }
+
+    std::vector<Node>& Node::asArray()
+    {
+        if (auto val = std::get_if<std::vector<Node>>(&value))
+            return *val;
+        throw std::runtime_error("Node does not contain array");
+    }
+
+    const std::function<Node(const Node&)>& Node::asFunction() const
+    {
+        if (auto val = std::get_if<std::function<Node(const Node&)>>(&value))
+            return *val;
+        throw std::runtime_error("Node does not contain function");
+    }
+
+    std::function<Node(const Node&)>& Node::asFunction()
+    {
+        if (auto val = std::get_if<std::function<Node(const Node&)>>(&value))
+            return *val;
+        throw std::runtime_error("Node does not contain function");
     }
 }
 
@@ -345,9 +480,51 @@ TEST_CASE("Node Initializer Lists", "[Node]")
         {    "type", "ClearProject" },
         { "version",              1 }
     };
-    REQUIRE(std::holds_alternative<std::map<std::string, Node>>(obj.value));
+    REQUIRE(obj.isMap());
     REQUIRE(static_cast<std::string>(obj["type"]) == "ClearProject");
     REQUIRE(static_cast<int>(obj["version"]) == 1);
+}
+
+TEST_CASE("Node Type Queries and Accessors", "[Node]")
+{
+    Node nullNode;
+    REQUIRE(nullNode.isNull());
+
+    Node boolNode = true;
+    REQUIRE(boolNode.isBool());
+    REQUIRE(boolNode.asBool() == true);
+
+    Node intNode = 42;
+    REQUIRE(intNode.isInt());
+    REQUIRE(intNode.asInt() == 42);
+
+    Node doubleNode = 3.14;
+    REQUIRE(doubleNode.isDouble());
+    REQUIRE(doubleNode.asDouble() == 3.14);
+
+    Node stringNode = "test";
+    REQUIRE(stringNode.isString());
+    REQUIRE(stringNode.asString() == "test");
+
+    std::vector<uint8_t> bytes = { 1, 2, 3 };
+    Node                 binaryNode(bytes);
+    REQUIRE(binaryNode.isBinary());
+    REQUIRE(binaryNode.asBinary() == bytes);
+
+    Node mapNode = {
+        { "key", "val" }
+    };
+    REQUIRE(mapNode.isMap());
+    REQUIRE(mapNode.asMap().at("key").asString() == "val");
+
+    std::vector<Node> arr = { Node(1), Node(2) };
+    Node              arrNode(arr);
+    REQUIRE(arrNode.isArray());
+    REQUIRE(arrNode.asArray().size() == 2);
+
+    std::function<Node(const Node&)> callback = [](const Node& in) -> Node { return in; };
+    Node                             funcNode(callback);
+    REQUIRE(funcNode.isFunction());
 }
 
 TEST_CASE("Node Binary and Function toJson to string", "[Node]")

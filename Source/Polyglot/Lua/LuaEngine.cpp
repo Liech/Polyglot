@@ -265,9 +265,9 @@ TEST_CASE("LuaEngine: Dynamische Parameter-Übergabe", "[LuaEngine]")
 
     std::function<Node(const Node& arg)> func = [](const Node& arg) -> Node
     {
-        if (std::holds_alternative<std::vector<Node>>(arg.value))
+        if (arg.isArray())
         {
-            const auto& vec = std::get<std::vector<Node>>(arg.value);
+            const auto& vec = arg.asArray();
             return static_cast<double>(vec.size());
         }
         return 1.0;
@@ -291,9 +291,9 @@ TEST_CASE("LuaEngine: Summen-Callback mit Vektor-Argumenten", "[LuaEngine]")
     std::function<Node(const Node& arg)> func = [](const Node& arg) -> Node
     {
         double sum = 0;
-        if (std::holds_alternative<std::vector<Node>>(arg.value))
+        if (arg.isArray())
         {
-            for (const auto& n : std::get<std::vector<Node>>(arg.value))
+            for (const auto& n : arg.asArray())
             {
                 sum += static_cast<double>(n);
             }
