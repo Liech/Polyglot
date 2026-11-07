@@ -53,6 +53,7 @@ namespace Polyglot
         bool isMap() const;
         bool isArray() const;
         bool isFunction() const;
+        bool contains(const std::string& key) const;
 
         bool                                    asBool() const;
         int                                     asInt() const;
@@ -71,6 +72,7 @@ namespace Polyglot
 
         Node           operator()(const Node& arg);
         Node&          operator[](const std::string& key);
+        const Node&    operator[](const std::string& key) const;
         nlohmann::json toJson() const;
 
         std::variant<std::nullptr_t, bool, int, double, float, std::string, std::vector<uint8_t>, std::map<std::string, Node>, std::vector<Node>, std::function<Node(const Node&)>> value;

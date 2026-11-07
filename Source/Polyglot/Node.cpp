@@ -128,6 +128,21 @@ namespace Polyglot
         throw std::runtime_error("Node is not object/map");
     }
 
+    const Node& Node::operator[](const std::string& key) const
+    {
+        if (isMap())
+        {
+            const auto& m  = asMap();
+            auto        it = m.find(key);
+            if (it != m.end())
+            {
+                return it->second;
+            }
+            throw std::runtime_error("Key not found in Node: " + key);
+        }
+        throw std::runtime_error("Node is not object/map");
+    }
+
     nlohmann::json Node::toJson() const
     {
         return std::visit(
@@ -276,6 +291,15 @@ namespace Polyglot
         return std::holds_alternative<std::function<Node(const Node&)>>(value);
     }
 
+    bool Node::contains(const std::string& key) const
+    {
+        if (isMap())
+        {
+            return asMap().contains(key);
+        }
+        return false;
+    }
+
     bool Node::asBool() const
     {
         if (auto val = std::get_if<bool>(&value))
@@ -287,6 +311,10 @@ namespace Polyglot
     {
         if (auto val = std::get_if<int>(&value))
             return *val;
+        if (auto val = std::get_if<double>(&value))
+            return static_cast<int>(*val);
+        if (auto val = std::get_if<float>(&value))
+            return static_cast<int>(*val);
         throw std::runtime_error("Node does not contain int");
     }
 
@@ -294,6 +322,10 @@ namespace Polyglot
     {
         if (auto val = std::get_if<double>(&value))
             return *val;
+        if (auto val = std::get_if<int>(&value))
+            return static_cast<double>(*val);
+        if (auto val = std::get_if<float>(&value))
+            return static_cast<double>(*val);
         throw std::runtime_error("Node does not contain double");
     }
 
@@ -301,6 +333,10 @@ namespace Polyglot
     {
         if (auto val = std::get_if<float>(&value))
             return *val;
+        if (auto val = std::get_if<double>(&value))
+            return static_cast<float>(*val);
+        if (auto val = std::get_if<int>(&value))
+            return static_cast<float>(*val);
         throw std::runtime_error("Node does not contain float");
     }
 
