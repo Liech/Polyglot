@@ -96,9 +96,9 @@ namespace Polyglot::Lua
               {
                   lua_pushboolean(_state, arg ? 1 : 0);
               }
-              else if constexpr (std::is_same_v<T, double>)
+              else if constexpr (std::is_same_v<T, double> || std::is_same_v<T, float> || std::is_same_v<T, int>)
               {
-                  lua_pushnumber(_state, arg);
+                  lua_pushnumber(_state, static_cast<double>(arg));
               }
               else if constexpr (std::is_same_v<T, std::string>)
               {
