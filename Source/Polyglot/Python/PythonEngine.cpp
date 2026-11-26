@@ -1,4 +1,4 @@
-#include "PythonEngine.h"
+﻿#include "PythonEngine.h"
 
 #include "Conversion.h"
 #include <atomic>
@@ -85,7 +85,7 @@ namespace Polyglot::Python
       : p(std::make_unique<pimpl>())
     {
     }
-    PythonEngine::~PythonEngine() = default;
+    PythonEngine::~PythonEngine() {}
 
     void PythonEngine::executeString(const std::string& str)
     {

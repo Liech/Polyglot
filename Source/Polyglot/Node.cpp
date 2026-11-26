@@ -1,4 +1,4 @@
-#include "Node.h"
+﻿#include "Node.h"
 
 namespace Polyglot
 {
@@ -110,7 +110,7 @@ namespace Polyglot
     {
         if (auto cb = std::get_if<std::function<Node(const Node&)>>(&value))
         {
-            return (*cb)(arg);
+            return cb->operator()(arg);
         }
         throw std::runtime_error("Node is not a function");
     }
@@ -146,9 +146,8 @@ namespace Polyglot
     nlohmann::json Node::toJson() const
     {
         return std::visit(
-          [](auto&& arg) -> nlohmann::json
+          []<typename T>(const T& arg) -> nlohmann::json
           {
-              using T = std::decay_t<decltype(arg)>;
               if constexpr (std::is_same_v<T, std::nullptr_t>)
                   return nullptr;
               else if constexpr (std::is_same_v<T, bool> || std::is_same_v<T, int> || std::is_same_v<T, float> || std::is_same_v<T, double> || std::is_same_v<T, std::string>)

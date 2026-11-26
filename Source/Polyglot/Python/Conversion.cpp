@@ -1,4 +1,4 @@
-#include "Conversion.h"
+﻿#include "Conversion.h"
 
 #include <Python.h>
 #include <pybind11/complex.h>
@@ -88,10 +88,8 @@ namespace Polyglot::Python
     pybind11::object Conversion::node2py(const Node& input)
     {
         return std::visit(
-          [](auto&& arg) -> pybind11::object
+          []<typename T>(const T& arg) -> pybind11::object
           {
-              using T = std::decay_t<decltype(arg)>;
-
               if constexpr (std::is_same_v<T, bool>)
                   return pybind11::cast(arg);
               else if constexpr (std::is_same_v<T, double>)

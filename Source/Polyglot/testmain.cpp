@@ -1,4 +1,4 @@
-#ifdef ISTESTPROJECT
+﻿#ifdef ISTESTPROJECT
 
 #define CATCH_CONFIG_MAIN
 #include <catch.hpp>

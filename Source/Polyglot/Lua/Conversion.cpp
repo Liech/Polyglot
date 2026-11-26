@@ -1,4 +1,4 @@
-#include "Conversion.h"
+﻿#include "Conversion.h"
 
 #include "LuaBuffer.h"
 #include "Polyglot/Node.h"
@@ -84,10 +84,8 @@ namespace Polyglot::Lua
     void Conversion::toTable(const Node& node)
     {
         std::visit(
-          [this](auto&& arg)
+          [this]<typename T>(const T& arg)
           {
-              using T = std::decay_t<decltype(arg)>;
-
               if constexpr (std::is_same_v<T, std::nullptr_t>)
               {
                   lua_pushnil(_state);

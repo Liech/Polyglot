@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "Polyglot/Engine.h"
 #include "Polyglot/Node.h"

@@ -1,4 +1,4 @@
-#include "Polyglot/Engine.h"
+﻿#include "Polyglot/Engine.h"
 
 namespace Polyglot
 {
