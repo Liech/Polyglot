@@ -36,8 +36,10 @@ namespace Polyglot::Lua
                 lua_pushnil(_state);
                 while (lua_next(_state, -2) != 0)
                 {
-                    std::string key = lua_tostring(_state, -2);
-                    table[key]      = this->toNode();
+                    lua_pushvalue(_state, -2);
+                    std::string key = lua_tostring(_state, -1);
+                    lua_pop(_state, 1);
+                    table[key] = this->toNode();
                     lua_pop(_state, 1);
                 }
                 return Node(table);
