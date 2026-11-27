@@ -35,7 +35,7 @@ namespace Polyglot::Python
             pybind11::bytearray ba   = input.cast<pybind11::bytearray>();
             const char*         data = PyByteArray_AS_STRING(ba.ptr());
             size_t              size = static_cast<size_t>(PyByteArray_GET_SIZE(ba.ptr()));
-            return Node(std::vector<uint8_t>(reinterpret_cast<const uint8_t*>(data), reinterpret_cast<const uint8_t*>(data) + size));
+            return Node(std::vector<uint8_t>(data, data + size));
         }
 
         if (pybind11::isinstance<pybind11::buffer>(input))
@@ -102,7 +102,7 @@ namespace Polyglot::Python
                   return pybind11::cast(arg);
               else if constexpr (std::is_same_v<T, std::vector<uint8_t>>)
               {
-                  return pybind11::bytearray(reinterpret_cast<const char*>(arg.data()), arg.size());
+                  return pybind11::bytearray(std::string(arg.begin(), arg.end()));
               }
               else if constexpr (std::is_same_v<T, std::nullptr_t>)
                   return pybind11::none();
