@@ -1,4 +1,4 @@
-﻿#include "Conversion.h"
+#include "Conversion.h"
 
 #include "LuaBuffer.h"
 #include "Polyglot/Node.h"
@@ -25,6 +25,8 @@ namespace Polyglot::Lua
                 return Node((bool)lua_toboolean(_state, -1));
 
             case LUA_TNUMBER:
+                if (lua_isinteger(_state, -1))
+                    return Node(static_cast<int64_t>(lua_tointeger(_state, -1)));
                 return Node((double)lua_tonumber(_state, -1));
 
             case LUA_TSTRING:
@@ -96,7 +98,11 @@ namespace Polyglot::Lua
               {
                   lua_pushboolean(_state, arg ? 1 : 0);
               }
-              else if constexpr (std::is_same_v<T, double> || std::is_same_v<T, float> || std::is_same_v<T, int>)
+              else if constexpr (std::is_same_v<T, int64_t>)
+              {
+                  lua_pushinteger(_state, static_cast<lua_Integer>(arg));
+              }
+              else if constexpr (std::is_same_v<T, double> || std::is_same_v<T, float>)
               {
                   lua_pushnumber(_state, static_cast<double>(arg));
               }

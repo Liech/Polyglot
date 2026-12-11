@@ -1,4 +1,4 @@
-﻿#include "Conversion.h"
+#include "Conversion.h"
 
 #include <Python.h>
 #include <pybind11/complex.h>
@@ -19,7 +19,7 @@ namespace Polyglot::Python
             return input.cast<double>();
 
         if (pybind11::isinstance<pybind11::int_>(input))
-            return input.cast<int>();
+            return Node(input.cast<int64_t>());
 
         if (pybind11::isinstance<pybind11::str>(input))
             return input.cast<std::string>();
@@ -94,7 +94,7 @@ namespace Polyglot::Python
                   return pybind11::cast(arg);
               else if constexpr (std::is_same_v<T, double>)
                   return pybind11::cast(arg);
-              else if constexpr (std::is_same_v<T, int>)
+              else if constexpr (std::is_same_v<T, int64_t>)
                   return pybind11::cast(arg);
               else if constexpr (std::is_same_v<T, float>)
                   return pybind11::cast(arg);

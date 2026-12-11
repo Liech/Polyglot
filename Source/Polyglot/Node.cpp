@@ -1,4 +1,7 @@
-﻿#include "Node.h"
+#include "Node.h"
+
+#include <limits>
+#include <stdexcept>
 
 namespace Polyglot
 {
@@ -23,20 +26,24 @@ namespace Polyglot
     {
     }
     Node::Node(int d)
-      : value(d)
+      : value(static_cast<int64_t>(d))
     {
     }
     Node::Node(unsigned int d)
-      : value(static_cast<int>(d))
+      : value(static_cast<int64_t>(d))
     {
     }
     Node::Node(int64_t d)
-      : value(static_cast<int>(d))
+      : value(d)
     {
     }
     Node::Node(uint64_t d)
-      : value(static_cast<int>(d))
     {
+        if (d > static_cast<uint64_t>(std::numeric_limits<int64_t>::max()))
+        {
+            throw std::out_of_range("uint64_t value exceeds int64_t range");
+        }
+        value = static_cast<int64_t>(d);
     }
     Node::Node(float d)
       : value(d)
@@ -81,6 +88,17 @@ namespace Polyglot
     {
         if (j.is_boolean())
             value = j.get<bool>();
+        else if (j.is_number_integer())
+            value = j.get<int64_t>();
+        else if (j.is_number_unsigned())
+        {
+            uint64_t u = j.get<uint64_t>();
+            if (u > static_cast<uint64_t>(std::numeric_limits<int64_t>::max()))
+            {
+                throw std::out_of_range("JSON unsigned integer exceeds int64_t range");
+            }
+            value = static_cast<int64_t>(u);
+        }
         else if (j.is_number())
             value = j.get<double>();
         else if (j.is_string())
@@ -150,7 +168,7 @@ namespace Polyglot
           {
               if constexpr (std::is_same_v<T, std::nullptr_t>)
                   return nullptr;
-              else if constexpr (std::is_same_v<T, bool> || std::is_same_v<T, int> || std::is_same_v<T, float> || std::is_same_v<T, double> || std::is_same_v<T, std::string>)
+              else if constexpr (std::is_same_v<T, bool> || std::is_same_v<T, int64_t> || std::is_same_v<T, float> || std::is_same_v<T, double> || std::is_same_v<T, std::string>)
                   return arg;
               else if constexpr (std::is_same_v<T, std::vector<uint8_t>>)
               {
@@ -190,7 +208,7 @@ namespace Polyglot
             return *val;
         if (auto val = std::get_if<float>(&value))
             return static_cast<double>(*val);
-        if (auto val = std::get_if<int>(&value))
+        if (auto val = std::get_if<int64_t>(&value))
             return static_cast<double>(*val);
         if (auto val = std::get_if<bool>(&value))
             return *val ? 1.0 : 0.0;
@@ -252,7 +270,7 @@ namespace Polyglot
 
     bool Node::isInt() const
     {
-        return std::holds_alternative<int>(value);
+        return std::holds_alternative<int64_t>(value);
     }
 
     bool Node::isDouble() const
@@ -308,8 +326,8 @@ namespace Polyglot
 
     int Node::asInt() const
     {
-        if (auto val = std::get_if<int>(&value))
-            return *val;
+        if (auto val = std::get_if<int64_t>(&value))
+            return static_cast<int>(*val);
         if (auto val = std::get_if<double>(&value))
             return static_cast<int>(*val);
         if (auto val = std::get_if<float>(&value))
@@ -317,11 +335,51 @@ namespace Polyglot
         throw std::runtime_error("Node does not contain int");
     }
 
+    int64_t Node::asInt64() const
+    {
+        if (auto val = std::get_if<int64_t>(&value))
+            return *val;
+        if (auto val = std::get_if<double>(&value))
+            return static_cast<int64_t>(*val);
+        if (auto val = std::get_if<float>(&value))
+            return static_cast<int64_t>(*val);
+        throw std::runtime_error("Node does not contain int64");
+    }
+
+    size_t Node::asSize() const
+    {
+        if (auto val = std::get_if<int64_t>(&value))
+        {
+            if (*val < 0)
+            {
+                throw std::out_of_range("Node contains negative integer for size_t");
+            }
+            return static_cast<size_t>(*val);
+        }
+        if (auto val = std::get_if<double>(&value))
+        {
+            if (*val < 0.0)
+            {
+                throw std::out_of_range("Node contains negative double for size_t");
+            }
+            return static_cast<size_t>(*val);
+        }
+        if (auto val = std::get_if<float>(&value))
+        {
+            if (*val < 0.0f)
+            {
+                throw std::out_of_range("Node contains negative float for size_t");
+            }
+            return static_cast<size_t>(*val);
+        }
+        throw std::runtime_error("Node does not contain size_t");
+    }
+
     double Node::asDouble() const
     {
         if (auto val = std::get_if<double>(&value))
             return *val;
-        if (auto val = std::get_if<int>(&value))
+        if (auto val = std::get_if<int64_t>(&value))
             return static_cast<double>(*val);
         if (auto val = std::get_if<float>(&value))
             return static_cast<double>(*val);
@@ -334,7 +392,7 @@ namespace Polyglot
             return *val;
         if (auto val = std::get_if<double>(&value))
             return static_cast<float>(*val);
-        if (auto val = std::get_if<int>(&value))
+        if (auto val = std::get_if<int64_t>(&value))
             return static_cast<float>(*val);
         throw std::runtime_error("Node does not contain float");
     }
@@ -577,5 +635,22 @@ TEST_CASE("Node Binary and Function toJson to string", "[Node]")
     nlohmann::json functionJson = functionNode.toJson();
     std::string    functionDump = functionJson.dump();
     REQUIRE_FALSE(functionDump.empty());
+}
+
+TEST_CASE("Node/Int64AndSize", "[Node]")
+{
+    size_t largeSize = 5000000000ULL;
+    Node   sizeNode(largeSize);
+    REQUIRE(sizeNode.isInt());
+    REQUIRE(sizeNode.asInt64() == 5000000000LL);
+    REQUIRE(sizeNode.asSize() == largeSize);
+
+    nlohmann::json roundTripJson = sizeNode.toJson();
+    Node           fromJsonNode(roundTripJson);
+    REQUIRE(fromJsonNode.isInt());
+    REQUIRE(fromJsonNode.asSize() == largeSize);
+
+    Node negativeNode(-5);
+    REQUIRE_THROWS_AS(negativeNode.asSize(), std::out_of_range);
 }
 #endif
