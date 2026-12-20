@@ -2,6 +2,8 @@
 
 #include "Conversion.h"
 #include <atomic>
+#include <cstdlib>
+#include <mutex>
 #include <pybind11/embed.h>
 
 #if defined(_WIN32)
@@ -61,16 +63,23 @@ namespace Polyglot::Python
                            {
                                std::filesystem::path python_dir = getExecutableDirectory() / "python";
 
-#ifdef _WIN32
-                               static std::wstring python_home = python_dir.wstring();
-                               Py_SetPythonHome(python_home.c_str());
-#else
-                               static std::string python_home = python_dir.string();
-                               Py_SetPythonHome(python_home.c_str());
-#endif
+                               PyConfig config;
+                               PyConfig_InitPythonConfig(&config);
+                               config.parse_argv      = 0;
+                               config.use_environment = 0;
 
-                               Py_IgnoreEnvironmentFlag = 1;
-                               static pybind11::scoped_interpreter guard{};
+#ifdef _WIN32
+                               PyStatus status = PyConfig_SetString(&config, &config.home, python_dir.c_str());
+#else
+                               PyStatus status = PyConfig_SetBytesString(&config, &config.home, python_dir.c_str());
+#endif
+                               if (PyStatus_Exception(status))
+                               {
+                                   PyConfig_Clear(&config);
+                                   throw std::runtime_error(PyStatus_IsError(status) ? status.err_msg : "Failed to set Python home");
+                               }
+
+                               static pybind11::scoped_interpreter guard{ &config };
                            });
         }
 
@@ -115,9 +124,27 @@ namespace Polyglot::Python
 
     bool PythonEngine::addExtension(const std::string& extensionName)
     {
-        std::filesystem::path python_exe = getExecutableDirectory() / "python" / "python.exe";
-        std::string           command    = "\"" + python_exe.string() + "\" -m pip install " + extensionName;
-        int                   result     = std::system(command.c_str());
+        std::filesystem::path pythonDir = getExecutableDirectory() / "python";
+#ifdef _WIN32
+        std::filesystem::path pythonExe = pythonDir / "python.exe";
+        if (!std::filesystem::exists(pythonExe))
+        {
+            return false;
+        }
+        std::string command = "\"" + pythonExe.string() + "\" -m pip install " + extensionName;
+#else
+        std::filesystem::path pythonExe = pythonDir / "bin" / "python3";
+        if (!std::filesystem::exists(pythonExe))
+        {
+            pythonExe = pythonDir / "python3";
+        }
+        if (!std::filesystem::exists(pythonExe))
+        {
+            return false;
+        }
+        std::string command = "PYTHONHOME=\"" + pythonDir.string() + "\" PYTHONNOUSERSITE=1 \"" + pythonExe.string() + "\" -m pip install --no-warn-script-location " + extensionName;
+#endif
+        int result = std::system(command.c_str());
         return result == 0;
     }
 }

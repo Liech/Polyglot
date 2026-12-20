@@ -1,6 +1,7 @@
 ﻿#include "LuaBuffer.h"
 
 #include <lua.hpp>
+#include <memory>
 
 namespace Polyglot::Lua
 {
@@ -78,7 +79,7 @@ namespace Polyglot::Lua
     int LuaBuffer::luaBufferGc(lua_State* state)
     {
         auto* ptr = static_cast<std::vector<uint8_t>*>(luaL_checkudata(state, 1, metatableName.c_str()));
-        ptr->~vector<uint8_t>();
+        std::destroy_at(ptr);
         return 0;
     }
 

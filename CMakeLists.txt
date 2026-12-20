@@ -148,14 +148,11 @@ if(POLYGLOT_ENABLE_PYTHON)
     endif()
 endif()
 
-if(POLYGLOT_ENABLE_LUA)
+if(POLYGLOT_ENABLE_LUA AND POLYGLOT_ENABLE_PYTHON)
     set(LUA_EXT_ARGS ${POLYGLOT_LUA_EXTENSIONS})
 
     add_custom_command(
         TARGET Polyglot POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different
-                "${CMAKE_CURRENT_SOURCE_DIR}/cmake/sync_lua.py" 
-                "$<TARGET_FILE_DIR:Polyglot>/lua/sync_lua.py"
         COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/cmake/sync_lua.py" 
                 "$<TARGET_FILE_DIR:Polyglot>/lua/modules" --allow-offline ${LUA_EXT_ARGS}
         COMMENT "Syncing Lua environment and installing extensions"
@@ -164,9 +161,6 @@ if(POLYGLOT_ENABLE_LUA)
     if(BUILD_TESTS)
         add_custom_command(
             TARGET PolyglotTest POST_BUILD
-            COMMAND ${CMAKE_COMMAND} -E copy_if_different
-                    "${CMAKE_CURRENT_SOURCE_DIR}/cmake/sync_lua.py" 
-                    "$<TARGET_FILE_DIR:PolyglotTest>/lua/sync_lua.py"
             COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/cmake/sync_lua.py" 
                     "$<TARGET_FILE_DIR:PolyglotTest>/lua/modules" --allow-offline ${LUA_EXT_ARGS}
             COMMENT "Syncing Lua environment and installing extensions"

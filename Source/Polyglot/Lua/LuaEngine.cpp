@@ -1,5 +1,4 @@
 ﻿#include "LuaEngine.h"
-#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -168,18 +167,7 @@ namespace Polyglot
         bool LuaEngine::addExtension(const std::string& extensionName)
         {
             std::filesystem::path exePath    = std::filesystem::current_path();
-            std::filesystem::path pythonExe  = exePath / "python" / "python.exe";
-            std::filesystem::path syncScript = exePath / "lua" / "sync_lua.py";
             std::filesystem::path modulesDir = exePath / "lua" / "modules";
-
-            std::string pythonCmd = std::filesystem::exists(pythonExe) ? ("\"" + pythonExe.string() + "\"") : "python";
-            std::string command   = "\"" + pythonCmd + " \"" + syncScript.string() + "\" \"" + modulesDir.string() + "\" " + extensionName + "\"";
-
-            int result = std::system(command.c_str());
-            if (result != 0)
-            {
-                return false;
-            }
 
             std::string repoName = extensionName;
             auto        slashPos = repoName.find_last_of('/');
@@ -194,8 +182,13 @@ namespace Polyglot
             }
 
             std::filesystem::path installedDir = modulesDir / shortName;
-            std::string           dynamicPaths = (installedDir / "?.lua;").generic_string() + (installedDir / "?" / "init.lua;").generic_string() + (installedDir / "src" / "?.lua;").generic_string() +
-                                                 (installedDir / "lua" / "?.lua;").generic_string();
+            if (!std::filesystem::exists(installedDir))
+            {
+                return false;
+            }
+
+            std::string dynamicPaths = (installedDir / "?.lua;").generic_string() + (installedDir / "?" / "init.lua;").generic_string() + (installedDir / "src" / "?.lua;").generic_string() +
+                                       (installedDir / "lua" / "?.lua;").generic_string();
 
             std::string updateScript = "package.path = [[" + dynamicPaths + "]] .. package.path\n";
             luaL_dostring(state, updateScript.c_str());
