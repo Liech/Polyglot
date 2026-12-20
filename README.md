@@ -1,3 +1,6 @@
+<!-- Level 3: Interactive -->
+[![AI Contribution](https://raw.githubusercontent.com/Essk/ai-contribution-level/main/badges/level-3.svg)](https://github.com/Essk/ai-contribution-level)
+
 # Polyglot
 
 Single API for Python and Lua scripting. Extendable for any normal scripting language.

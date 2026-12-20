@@ -1,4 +1,4 @@
-#include "Conversion.h"
+﻿#include "Conversion.h"
 
 #include "LuaBuffer.h"
 #include "Polyglot/Node.h"
