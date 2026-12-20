@@ -76,6 +76,8 @@ namespace Polyglot
         Node           operator()(const Node& arg);
         Node&          operator[](const std::string& key);
         const Node&    operator[](const std::string& key) const;
+		Node& operator[](const char* key);
+        const Node& operator[](const char* key) const;
         nlohmann::json toJson() const;
 
         std::variant<std::nullptr_t, bool, int64_t, double, float, std::string, std::vector<uint8_t>, std::map<std::string, Node>, std::vector<Node>, std::function<Node(const Node&)>> value;

@@ -161,6 +161,16 @@ namespace Polyglot
         throw std::runtime_error("Node is not object/map");
     }
 
+    Node& Node::operator[](const char* key)
+    {
+        return (*this)[std::string(key)];
+    }
+
+    const Node& Node::operator[](const char* key) const
+    {
+        return (*this)[std::string(key)];
+    }
+
     nlohmann::json Node::toJson() const
     {
         return std::visit(
