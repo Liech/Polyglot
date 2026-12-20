@@ -69,9 +69,19 @@ namespace Polyglot::Python
                                config.use_environment = 0;
 
 #ifdef _WIN32
-                               PyStatus status = PyConfig_SetString(&config, &config.home, python_dir.c_str());
+                               std::filesystem::path pythonExe = python_dir / "python.exe";
+                               PyStatus              status    = PyConfig_SetString(&config, &config.home, python_dir.c_str());
+                               if (!PyStatus_Exception(status))
+                               {
+                                   status = PyConfig_SetString(&config, &config.executable, pythonExe.c_str());
+                               }
 #else
-                               PyStatus status = PyConfig_SetBytesString(&config, &config.home, python_dir.c_str());
+                               std::filesystem::path pythonExe = python_dir / "bin" / "python3";
+                               PyStatus              status    = PyConfig_SetBytesString(&config, &config.home, python_dir.c_str());
+                               if (!PyStatus_Exception(status))
+                               {
+                                   status = PyConfig_SetBytesString(&config, &config.executable, pythonExe.c_str());
+                               }
 #endif
                                if (PyStatus_Exception(status))
                                {

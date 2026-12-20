@@ -96,6 +96,10 @@ if(POLYGLOT_ENABLE_PYTHON)
         pybind11::module
     )
     target_include_directories(PolyglotDependencies INTERFACE $<BUILD_INTERFACE:${Python3_INCLUDE_DIRS}>)
+    if(UNIX AND NOT APPLE)
+        target_link_options(PolyglotDependencies INTERFACE -Wl,--export-dynamic)
+        target_link_options(Polyglot INTERFACE -Wl,--export-dynamic)
+    endif()
 endif()
 
 target_link_libraries(Polyglot PRIVATE PolyglotDependencies)
