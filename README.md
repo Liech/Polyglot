@@ -1,7 +1,3 @@
-# todo for v1
-
- * make sure it builds on linux
-
 # Polyglot
 
 Single API for Python and Lua scripting. Extendable for any normal scripting language.
