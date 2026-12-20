@@ -1,0 +1,29 @@
+name: Polyglot Build & Test
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    runs-on: debian
+    steps:
+      - name: Code auschecken
+        run: |
+          git init
+          git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git"
+          git -c http.extraheader="AUTHORIZATION: token ${GITHUB_TOKEN}" fetch --depth 1 origin "${GITHUB_SHA}"
+          git checkout FETCH_HEAD
+
+      - name: CMake konfigurieren
+        run: |
+          cmake -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_TOOLCHAIN_FILE="${VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake" \
+            -DBUILD_TESTS=ON
+
+      - name: PolyglotTest kompilieren
+        run: cmake --build build --target PolyglotTest --parallel $(nproc)
+
+      - name: Tests ausführen
+        run: ./build/PolyglotTest
