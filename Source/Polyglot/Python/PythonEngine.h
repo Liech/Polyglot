@@ -1,16 +1,8 @@
 ﻿#pragma once
 
 #include "Polyglot/Engine.h"
-#include "Polyglot/Node.h"
 #include <memory>
-#include <nlohmann/json.hpp>
-#include <vector>
-
-namespace pybind11
-{
-    class object;
-    class module_;
-}
+#include <string>
 
 namespace Polyglot
 {

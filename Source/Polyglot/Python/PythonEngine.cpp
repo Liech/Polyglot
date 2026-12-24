@@ -1,6 +1,7 @@
 ﻿#include "PythonEngine.h"
 
 #include "Conversion.h"
+#include "Polyglot/Node.h"
 #include <atomic>
 #include <cstdlib>
 #include <mutex>

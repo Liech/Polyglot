@@ -1,10 +1,11 @@
 ﻿#pragma once
 
-#include "Polyglot/Node.h"
-#include <nlohmann/json.hpp>
+#include <string>
 
 namespace Polyglot
 {
+    class Node;
+
     class Engine
     {
       public:

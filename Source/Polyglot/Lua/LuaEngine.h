@@ -1,11 +1,7 @@
 ﻿#pragma once
 
 #include "Polyglot/Engine.h"
-#include <functional>
-#include <memory>
-#include <set>
 #include <string>
-#include <vector>
 
 struct lua_State;
 
