@@ -32,7 +32,7 @@ namespace Polyglot
 
           private:
             class pimpl;
-            std::unique_ptr<pimpl> p = nullptr;
+            std::unique_ptr<pimpl> p;
         };
     }
 }
