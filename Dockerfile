@@ -35,9 +35,12 @@ RUN git clone https://github.com/microsoft/vcpkg.git "${VCPKG_ROOT}" \
 WORKDIR /src/Polyglot
 COPY . .
 
-RUN cmake -B build -G Ninja \
+RUN --mount=type=cache,target=/root/.cache/vcpkg/archives \
+    --mount=type=cache,target=/opt/vcpkg/downloads \
+    cmake -B build -G Ninja \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_TOOLCHAIN_FILE="${VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake" \
+    -DCMAKE_CXX_SCAN_FOR_MODULES=OFF \
     -DBUILD_TESTS=ON \
     && cmake --build build --target PolyglotTest --parallel "$(nproc)"
 
