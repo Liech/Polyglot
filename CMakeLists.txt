@@ -188,10 +188,10 @@ install(DIRECTORY Source/ DESTINATION include FILES_MATCHING PATTERN "*.h")
 install(EXPORT PolyglotTargets
     FILE PolyglotTargets.cmake
     NAMESPACE Polyglot::
-    DESTINATION share/polyglot
+    DESTINATION share/Polyglot
 )
 
-install(FILES "cmake/sync_lua.py" "cmake/sync_python.py" DESTINATION share/polyglot)
+install(FILES "cmake/sync_lua.py" "cmake/sync_python.py" DESTINATION share/Polyglot)
 
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/PolyglotConfig.cmake"
 "include(CMakeFindDependencyMacro)\n"
@@ -201,4 +201,4 @@ file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/PolyglotConfig.cmake"
 "find_dependency(pybind11 CONFIG)\n"
 "include(\"\${CMAKE_CURRENT_LIST_DIR}/PolyglotTargets.cmake\")\n"
 )
-install(FILES "${CMAKE_CURRENT_BINARY_DIR}/PolyglotConfig.cmake" DESTINATION share/polyglot)
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/PolyglotConfig.cmake" DESTINATION share/Polyglot)
