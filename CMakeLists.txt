@@ -174,6 +174,32 @@ if(POLYGLOT_ENABLE_LUA AND POLYGLOT_ENABLE_PYTHON)
 endif()
 
 ############################################################################
+# IDE Folders
+############################################################################
+
+set_property(GLOBAL PROPERTY USE_FOLDERS ON)
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+    set_property(GLOBAL PROPERTY PREDEFINED_TARGETS_FOLDER "CMake")
+endif()
+
+if(NOT DEFINED POLYGLOT_FOLDER_PREFIX)
+    set(POLYGLOT_FOLDER_PREFIX "")
+endif()
+if(NOT DEFINED POLYGLOT_TESTS_FOLDER)
+    set(POLYGLOT_TESTS_FOLDER "Tests")
+endif()
+
+if(POLYGLOT_FOLDER_PREFIX)
+    set_property(TARGET Polyglot PROPERTY FOLDER "${POLYGLOT_FOLDER_PREFIX}")
+endif()
+if(TARGET PolyglotTest)
+    set_property(TARGET PolyglotTest PROPERTY FOLDER "${POLYGLOT_TESTS_FOLDER}")
+    if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+        set_property(DIRECTORY PROPERTY VS_STARTUP_PROJECT PolyglotTest)
+    endif()
+endif()
+
+############################################################################
 # Install & Export
 ############################################################################
 
