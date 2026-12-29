@@ -7,6 +7,7 @@
 
 #include "Polyglot/Node.h"
 #include <iostream>
+#include <memory>
 
 namespace Polyglot::Python
 {
@@ -72,12 +73,21 @@ namespace Polyglot::Python
 
         if (pybind11::isinstance<pybind11::function>(input))
         {
-            pybind11::function func = input.cast<pybind11::function>();
+            std::shared_ptr<pybind11::function> funcPtr(new pybind11::function(input.cast<pybind11::function>()),
+                                                        [](pybind11::function* ptr)
+                                                        {
+                                                            if (Py_IsInitialized())
+                                                            {
+                                                                pybind11::gil_scoped_acquire gil;
+                                                                delete ptr;
+                                                            }
+                                                        });
             return Node(
-              [func](const Node& arg) -> Node
+              [funcPtr](const Node& arg) -> Node
               {
-                  pybind11::object py_arg = node2py(arg);
-                  pybind11::object py_res = func(py_arg);
+                  pybind11::gil_scoped_acquire gil;
+                  pybind11::object             py_arg = node2py(arg);
+                  pybind11::object             py_res = (*funcPtr)(py_arg);
                   return py2node(py_res);
               });
         }
@@ -146,7 +156,11 @@ namespace Polyglot::Python
                             n_args = Node(vec);
                         }
 
-                        Node result = arg(n_args);
+                        Node result;
+                        {
+                            pybind11::gil_scoped_release release;
+                            result = arg(n_args);
+                        }
                         return node2py(result);
                     });
               }

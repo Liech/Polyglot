@@ -91,13 +91,28 @@ namespace Polyglot::Python
                                }
 
                                static pybind11::scoped_interpreter guard{ &config };
+                               static pybind11::gil_scoped_release releaseGil;
                            });
         }
 
         pimpl()
         {
             ensure_interpreter();
+            pybind11::gil_scoped_acquire gil;
             globals = std::make_unique<pybind11::dict>(pybind11::module_::import("builtins").attr("__dict__").attr("copy")());
+        }
+
+        ~pimpl()
+        {
+            if (Py_IsInitialized())
+            {
+                pybind11::gil_scoped_acquire gil;
+                globals.reset();
+            }
+            else
+            {
+                globals.release();
+            }
         }
     };
 
@@ -109,22 +124,26 @@ namespace Polyglot::Python
 
     void PythonEngine::executeString(const std::string& str)
     {
+        pybind11::gil_scoped_acquire gil;
         pybind11::exec(str, *p->globals);
     }
 
     void PythonEngine::executeFile(const std::string& filename)
     {
+        pybind11::gil_scoped_acquire gil;
         pybind11::eval_file(filename, *p->globals);
     }
 
     void PythonEngine::setVar(const std::string& name, const Node& value)
     {
-        auto& globals         = *p->globals;
-        globals[name.c_str()] = Conversion::node2py(value);
+        pybind11::gil_scoped_acquire gil;
+        auto&                        globals = *p->globals;
+        globals[name.c_str()]                = Conversion::node2py(value);
     }
 
     Node PythonEngine::getVar(const std::string& name) const
     {
+        pybind11::gil_scoped_acquire gil;
         if (p->globals->contains(name.c_str()))
         {
             auto& globals = *p->globals;
@@ -288,6 +307,39 @@ TEST_CASE("PythonEngine: Binary Buffer roundtrip", "[PythonEngine][Buffer]")
     REQUIRE(updatedData[0] == 100);
     REQUIRE(updatedData[1] == 200);
     REQUIRE(updatedData[2] == 250);
+}
+
+#include <thread>
+
+TEST_CASE("PythonEngine: WorkerThreadExecution", "[PythonEngine]")
+{
+    Polyglot::Python::PythonEngine mainEngine;
+    mainEngine.setVar("initVal", 7.0);
+    REQUIRE(static_cast<double>(mainEngine.getVar("initVal")) == 7.0);
+
+    double      workerResult = 0.0;
+    std::string workerError;
+
+    std::thread worker(
+      [&]()
+      {
+          try
+          {
+              Polyglot::Python::PythonEngine   workerEngine;
+              std::function<Node(const Node&)> cb = [](const Node& arg) -> Node { return static_cast<double>(arg) * 3.0; };
+              workerEngine.setVar("mul3", cb);
+              workerEngine.executeString("out = mul3(14)");
+              workerResult = static_cast<double>(workerEngine.getVar("out"));
+          }
+          catch (const std::exception& e)
+          {
+              workerError = e.what();
+          }
+      });
+    worker.join();
+
+    REQUIRE(workerError.empty());
+    REQUIRE(workerResult == 42.0);
 }
 
 #endif
