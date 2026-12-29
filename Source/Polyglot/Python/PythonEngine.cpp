@@ -90,8 +90,8 @@ namespace Polyglot::Python
                                    throw std::runtime_error(PyStatus_IsError(status) ? status.err_msg : "Failed to set Python home");
                                }
 
-                               static pybind11::scoped_interpreter guard{ &config };
-                               static pybind11::gil_scoped_release releaseGil;
+                               pybind11::initialize_interpreter(&config);
+                               PyEval_SaveThread();
                            });
         }
 
@@ -330,6 +330,32 @@ TEST_CASE("PythonEngine: WorkerThreadExecution", "[PythonEngine]")
               workerEngine.setVar("mul3", cb);
               workerEngine.executeString("out = mul3(14)");
               workerResult = static_cast<double>(workerEngine.getVar("out"));
+          }
+          catch (const std::exception& e)
+          {
+              workerError = e.what();
+          }
+      });
+    worker.join();
+
+    REQUIRE(workerError.empty());
+    REQUIRE(workerResult == 42.0);
+}
+
+TEST_CASE("PythonEngine: WorkerThreadInitializesInterpreter", "[PythonEngine]")
+{
+    double      workerResult = 0.0;
+    std::string workerError;
+
+    std::thread worker(
+      [&]()
+      {
+          try
+          {
+              Polyglot::Python::PythonEngine workerEngine;
+              workerEngine.setVar("x", 21.0);
+              workerEngine.executeString("y = x * 2");
+              workerResult = static_cast<double>(workerEngine.getVar("y"));
           }
           catch (const std::exception& e)
           {
